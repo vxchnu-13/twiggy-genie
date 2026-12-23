@@ -54,7 +54,7 @@ async function llm(messages: object[]) {
     const res = await fetch(`${base.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.LLM_API_KEY}` },
-      body: JSON.stringify({ model: process.env.LLM_MODEL || "gemini-3.8-flash", messages, tools, reasoning_effort: "low" }),
+      body: JSON.stringify({ model: process.env.LLM_MODEL || "gemini-flash-lite-latest", messages, tools, reasoning_effort: "low" }),
       signal: AbortSignal.timeout(120_000),
     });
     if (res.ok) return (await res.json()).choices[0].message as Message & { tool_calls?: any[] };

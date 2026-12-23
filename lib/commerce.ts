@@ -26,19 +26,20 @@ export async function searchRestaurants(user: User, f: Filters) {
     FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id
     WHERE lower(r.city) = lower(${user.city}) ORDER BY r.rating DESC, d.rating DESC`;
   const found = new Map<string, any>();
-  const q = f.query?.toLowerCase();
+  const sweetCuisine = /^(sweets?|desserts?)$/i.test(f.cuisine ?? "");
+  const q = sweetCuisine ? "sweet" : f.query?.toLowerCase();
   for (const d of rows as any[]) {
     const eta = 2 + d.prep_minutes + travel(user, d);
     if (!isOpen(d as any) || unsafeReason(d as any, user)) continue;
     if (f.veg_only && d.veg_type !== "veg") continue;
-    if (f.cuisine && d.cuisine.toLowerCase() !== f.cuisine.toLowerCase()) continue;
+    if (f.cuisine && !sweetCuisine && d.cuisine.toLowerCase() !== f.cuisine.toLowerCase()) continue;
     // "sweet" is a taste, not part of a dish name, so match known desserts.
     if (q && /^(sweets?|desserts?)( dish(es)?| items?)?$/.test(q)) {
       if (!/jamun|rasmalai|brownie|halwa|kheer|payasam|ice ?cream|kulfi|laddu|jalebi|rasgulla|cake/i.test(d.dish)) continue;
     } else if (q && !d.dish.toLowerCase().includes(q) && !d.name.toLowerCase().includes(q)) continue;
     if (d.price > (f.max_price ?? Infinity) || d.rating < (f.min_rating ?? 0)) continue;
     if (eta > (f.max_eta_minutes ?? Infinity)) continue;
-    if (d.spice_level < (f.min_spice ?? 1) || d.spice_level > (f.max_spice ?? 5)) continue;
+    if (d.spice_level < (f.min_spice ?? 0) || d.spice_level > (f.max_spice ?? 5)) continue;
     const r = found.get(d.id) ?? { id: d.id, name: d.name, cuisine: d.cuisine, rating: d.rating, dishes: [] };
     if (r.dishes.length < 3)
       r.dishes.push({ id: d.dish_id, name: d.dish, price: d.price, spice_level: d.spice_level, eta_minutes: eta });

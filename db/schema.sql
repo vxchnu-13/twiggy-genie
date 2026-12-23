@@ -24,3 +24,25 @@ CREATE TABLE IF NOT EXISTS dishes (
   spice_level INT, allergens JSONB NOT NULL DEFAULT '[]',
   price REAL NOT NULL, prep_minutes INT NOT NULL, rating REAL
 );
+CREATE TABLE IF NOT EXISTS cart_items (
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  dish_id TEXT NOT NULL REFERENCES dishes(id),
+  qty INT NOT NULL CHECK (qty > 0),
+  PRIMARY KEY (user_id, dish_id)
+);
+CREATE TABLE IF NOT EXISTS confirmations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  cart_key TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT now() + interval '5 minutes',
+  used BOOLEAN NOT NULL DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS orders (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  restaurant_id TEXT NOT NULL REFERENCES restaurants(id),
+  items JSONB NOT NULL, total REAL NOT NULL,
+  prep_minutes INT NOT NULL, travel_minutes INT NOT NULL,
+  cancelled BOOLEAN NOT NULL DEFAULT false,
+  placed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -11,7 +11,7 @@ function action<T>(description: string, schema: z.ZodType<T>, run: (user: shop.U
 
 export const actions = {
   search_restaurants: action(
-    "Search open, safe dishes in the user's city. 'query' matches part of a dish or restaurant name. Use few filters; retry with fewer if empty.",
+    "Search open, safe dishes in the user's city. 'query' matches part of a dish or restaurant name; use 'sweet' for desserts. Use few filters; retry with fewer if empty.",
     z.object({
       cuisine: z.string().optional(), query: z.string().optional(), veg_only: z.boolean().optional(),
       max_price: num, min_rating: num, max_eta_minutes: num, min_spice: num, max_spice: num,

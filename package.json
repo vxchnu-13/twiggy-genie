@@ -8,6 +8,7 @@
     "start": "next start",
     "db:init": "tsx scripts/init.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "eval": "tsx scripts/eval.ts",
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {

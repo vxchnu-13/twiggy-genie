@@ -1,9 +1,11 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import Chat from "./chat";
 
 export default function Home() {
   const [signup, setSignup] = useState(true);
   const [message, setMessage] = useState("");
+  const [token, setToken] = useState("");
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -15,9 +17,11 @@ export default function Home() {
     };
     const res = await fetch(`/api/auth/${signup ? "signup" : "login"}`, { method: "POST", body: JSON.stringify(body) });
     const data = await res.json();
-    if (res.ok) sessionStorage.setItem("token", data.token);
-    setMessage(res.ok ? "You are signed in." : data.error);
+    if (res.ok) setToken(data.token);
+    else setMessage(data.error);
   }
+
+  if (token) return <Chat token={token} />;
 
   return (
     <form className="card" onSubmit={submit}>

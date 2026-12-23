@@ -9,3 +9,10 @@ label { display: grid; gap: 4px; }
 input, select { font: inherit; padding: 10px; border: 1px solid var(--cyprus); border-radius: 8px; background: #fff; color: var(--cyprus); }
 button { font: inherit; padding: 12px; border: 0; border-radius: 999px; background: var(--cyprus); color: var(--sand); cursor: pointer; }
 button.link { background: none; color: var(--cyprus); text-decoration: underline; }
+.lines { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; }
+.lines p { margin: 0; padding: 10px 12px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.lines .you { background: var(--cyprus); color: var(--sand); justify-self: end; }
+.lines .genie { background: #fff; justify-self: start; }
+.bill { display: grid; gap: 6px; padding: 12px; border: 2px solid var(--cyprus); border-radius: 12px; }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; min-width: 0; }

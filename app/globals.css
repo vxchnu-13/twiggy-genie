@@ -51,7 +51,7 @@ legend { font-weight: 600; margin-bottom: 6px; }
 .hero button { margin: 8px 10px 0 0; }
 .hero .ghost { color: var(--sand); }
 .plate { position: relative; justify-self: center; display: grid; place-items: center; width: min(260px, 60vw); aspect-ratio: 1; border-radius: 50%; background: var(--sand); font-size: 8rem; overflow: hidden; }
-.plate span { position: absolute; inset: 0; background: url(/hero.jpg) center / cover; }
+.plate span { position: absolute; inset: 0; background: url(/food/biryani.jpg) center / cover; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 main > .chips { margin: 24px 0 16px; scroll-margin-top: 110px; }
@@ -63,7 +63,7 @@ main > .chips { margin: 24px 0 16px; scroll-margin-top: 110px; }
 .food h3, .food p { margin: 0; }
 .food .link { align-self: start; }
 .food > .line { margin-top: auto; }
-.photo { display: grid; place-items: center; height: 130px; border-radius: 16px; background: rgb(0 70 67 / .1); font-size: 4rem; }
+.photo { position: relative; overflow: hidden; display: grid; place-items: center; height: 130px; border-radius: 16px; background: rgb(0 70 67 / .1); font-size: 4rem; }
 .dot { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; }
 .dot.veg { background: #16803c; }
 .dot.nonveg { background: #c62828; }
@@ -90,7 +90,21 @@ main > .chips { margin: 24px 0 16px; scroll-margin-top: 110px; }
 .order ul { margin: 0 0 12px; padding-left: 18px; }
 .status { padding: 2px 10px; border-radius: 99px; background: rgb(0 70 67 / .12); font-size: .8rem; font-weight: 700; }
 
+.photo span { position: absolute; inset: 0; background: center / cover no-repeat; }
+.search { display: flex; gap: 8px; margin: 24px 0 16px; padding: 10px; border-radius: 999px; scroll-margin-top: 90px; }
+.search input { flex: 1; min-width: 0; }
+.shop { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 18px; align-items: start; }
+.filters { display: grid; gap: 16px; }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.check input, input[type="range"] { width: auto; padding: 0; accent-color: var(--cyprus); }
+input[type="range"] { width: 100%; border: 0; background: none; }
+.toolbar { margin-bottom: 12px; }
+.toolbar select { width: auto; }
+.food button.plus { width: 40px; height: 40px; padding: 0; font-size: 1.4rem; line-height: 1; }
+
 @media (max-width: 760px) {
+  .shop { grid-template-columns: minmax(0, 1fr); }
+  .filters fieldset { display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .hero, .split { grid-template-columns: minmax(0, 1fr); }
   .cart { position: static; max-height: none; }
   nav { width: 100%; justify-content: space-between; gap: 0; }

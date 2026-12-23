@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import Cart from "./cart";
 import Chat from "./chat";
 import { Auth, ProfileFields, readForm } from "./profile";
-import { art, Dot, type Api } from "./ui";
+import { Dot, Photo, type Api } from "./ui";
 
 type View = "food" | "menu" | "genie" | "orders" | "profile";
+const SORTS = { rating: "Top rated", price: "Price: low to high", time: "Fastest delivery" };
 const CUISINES = ["All", "South Indian", "North Indian", "Biryani", "Chinese", "Street Food", "Healthy", "Seafood", "Desserts"];
 const NAV: [View, string][] = [["food", "Order food"], ["genie", "Ask Genie"], ["orders", "My orders"], ["profile", "Profile"]];
 
@@ -134,7 +135,7 @@ function App({ token, logout }: { token: string; logout: () => void }) {
             <div className="grid">
               {menu?.dishes.map((d: any) => (
                 <article className="glass food" key={d.id}>
-                  <div className="photo" aria-hidden="true">{art(d.name)}</div>
+                  <Photo name={d.name} />
                   <h3><Dot type={d.veg_type} />{d.name}</h3>
                   <p className="muted">★ {menu.rating} · Spice {d.spice_level}/5</p>
                   <div className="line"><b>₹{d.price}</b><button className="primary" disabled={busy || !menu.open} onClick={() => add(d)}>Add</button></div>
@@ -178,22 +179,34 @@ function Food({ api, add, busy, openMenu, go }: {
   api: Api; add: (d: any) => void; busy: boolean; openMenu: (id: string, rating: number) => void; go: (v: View) => void;
 }) {
   const [cuisine, setCuisine] = useState("All");
+  const [query, setQuery] = useState("");
+  const [max, setMax] = useState(700);
+  const [veg, setVeg] = useState(false);
+  const [sort, setSort] = useState<keyof typeof SORTS>("rating");
   const [list, setList] = useState<any[] | null>(null);
   const [types, setTypes] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let stale = false;
     setList(null);
-    api("/api/commerce/search_restaurants", cuisine === "All" ? {} : { cuisine }).then(async (found) => {
+    // Wait a moment so dragging the price slider sends one request, not dozens.
+    const timer = setTimeout(async () => {
+      const found = (await api("/api/commerce/search_restaurants", {
+        ...(cuisine !== "All" && { cuisine }), ...(query && { query }), ...(max < 700 && { max_price: max }), ...(veg && { veg_only: true }),
+      })) ?? [];
       if (stale) return;
-      setList(found ?? []);
+      setList(found);
       // Search results have no veg type, so read it from each menu for the dots.
-      const menus = await Promise.all((found ?? []).map((r: any) => api("/api/commerce/get_menu", { restaurant_id: r.id })));
+      const menus = await Promise.all(found.map((r: any) => api("/api/commerce/get_menu", { restaurant_id: r.id })));
       if (stale) return;
       setTypes((old) => Object.fromEntries([...Object.entries(old), ...menus.flatMap((m: any) => m?.dishes.map((d: any) => [d.id, d.veg_type]) ?? [])]));
-    });
-    return () => { stale = true; };
-  }, [api, cuisine]);
+    }, 300);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [api, cuisine, query, max, veg]);
+
+  const dishes = (list ?? []).flatMap((r) => r.dishes.map((d: any) => ({ ...d, restaurant: r })));
+  dishes.sort((a, b) => sort === "price" ? a.price - b.price : sort === "time" ? a.eta_minutes - b.eta_minutes : b.restaurant.rating - a.restaurant.rating);
+  const clear = () => { setCuisine("All"); setQuery(""); setMax(700); setVeg(false); };
 
   return <>
     <section className="hero">
@@ -205,21 +218,42 @@ function Food({ api, add, busy, openMenu, go }: {
       </div>
       <div className="plate" aria-hidden="true">🍛<span /></div>
     </section>
-    <div className="chips" id="food">
-      {CUISINES.map((c) => <button key={c} className="chip" aria-pressed={c === cuisine} onClick={() => setCuisine(c)}>{c}</button>)}
-    </div>
-    {!list && <p>Loading food…</p>}
-    {list && !list.length && <p>Nothing matches right now. Restaurants may be closed, or try another category.</p>}
-    <div className="grid">
-      {list?.flatMap((r) => r.dishes.map((d: any) => (
-        <article className="glass food" key={d.id}>
-          <div className="photo" aria-hidden="true">{art(d.name)}</div>
-          <h3><Dot type={types[d.id]} />{d.name}</h3>
-          <button className="link" onClick={() => openMenu(r.id, r.rating)}>{r.name}</button>
-          <p className="muted">★ {r.rating} · {d.eta_minutes} min</p>
-          <div className="line"><b>₹{d.price}</b><button className="primary" disabled={busy} onClick={() => add(d)}>Add</button></div>
-        </article>
-      )))}
+    <form className="glass search" id="food" role="search" onSubmit={(e) => {
+      e.preventDefault();
+      setQuery(String(new FormData(e.currentTarget).get("q")).trim());
+    }}>
+      <input name="q" key={query} defaultValue={query} aria-label="Search dishes or restaurants" placeholder="Search biryani, dosa, restaurant…" />
+      <button className="primary">Search</button>
+    </form>
+    <div className="shop">
+      <aside className="glass filters" aria-label="Filters">
+        <div className="line"><h3>Filters</h3><button className="link" onClick={clear}>Clear all</button></div>
+        <fieldset><legend>Category</legend>
+          {CUISINES.map((c) => <label key={c} className="check"><input type="radio" name="cuisine" checked={c === cuisine} onChange={() => setCuisine(c)} />{c}</label>)}
+        </fieldset>
+        <label>Price up to ₹{max}{max === 700 && "+"}<input type="range" min="100" max="700" step="50" value={max} onChange={(e) => setMax(Number(e.target.value))} /></label>
+        <label className="check"><input type="checkbox" checked={veg} onChange={(e) => setVeg(e.target.checked)} />Veg only</label>
+      </aside>
+      <section>
+        <div className="line toolbar">
+          <b>{list ? `${dishes.length} dishes` : "Loading food…"}</b>
+          <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)}>
+            {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </div>
+        {list && !dishes.length && <p>Nothing matches right now. Restaurants may be closed, or try other filters.</p>}
+        <div className="grid">
+          {dishes.map((d) => (
+            <article className="glass food" key={d.id}>
+              <Photo name={d.name} />
+              <h3><Dot type={types[d.id]} />{d.name}</h3>
+              <button className="link" onClick={() => openMenu(d.restaurant.id, d.restaurant.rating)}>{d.restaurant.name}</button>
+              <p className="muted">★ {d.restaurant.rating} · {d.eta_minutes} min</p>
+              <div className="line"><b>₹{d.price}</b><button className="primary plus" aria-label={`Add ${d.name}`} disabled={busy} onClick={() => add(d)}>+</button></div>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   </>;
 }

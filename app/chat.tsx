@@ -49,9 +49,11 @@ export default function Chat({ token }: { token: string }) {
     say("genie", `Order #${data.order_id} placed. Total ₹${data.total}.`);
   }
 
-  async function order(action: "track_order" | "cancel_order") {
+   async function order(action: "track_order" | "cancel_order") {
     const data = await post(`/api/commerce/${action}`, { order_id: orderId });
-    if (data) say("genie", `Order #${data.order_id}: ${data.status}`);
+    if (!data) return;
+    say("genie", `Order #${data.order_id}: ${data.status}`);
+    if (data.status === "CANCELLED") setOrderId(null);
   }
 
   return (

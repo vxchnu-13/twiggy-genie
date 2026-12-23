@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { isOpen, orderStatus, unsafeReason } from "../lib/guard";
+import { isOpen, isVague, orderStatus, unsafeReason } from "../lib/guard";
 
 const dish = { veg_type: "veg", jain_friendly: false, allergens: ["peanut"] };
 
@@ -23,4 +23,10 @@ test("order status", () => {
   assert.equal(orderStatus(0, 10, 5), "PLACED");
   assert.equal(orderStatus(5, 10, 5), "PREPARING");
   assert.equal(orderStatus(20, 10, 5), "DELIVERED");
+});
+
+test("vague requests", () => {
+  for (const t of ["something nice", "make it two", "surprise me"]) assert.ok(isVague(t), t);
+  for (const t of ["something spicy under 300", "I want prawn curry", "get me a light jain lunch", "कुछ तीखा"])
+    assert.ok(!isVague(t), t);
 });

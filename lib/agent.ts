@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { actions } from "./actions";
 import { Refused, type User } from "./commerce";
-import { normalizeAllergen } from "./guard";
+import { isVague, normalizeAllergen } from "./guard";
 
 // Extra rules the user says in chat. They can only make things stricter.
 export const Extra = z.object({
@@ -34,7 +34,7 @@ const tools = [
   tool("add_restriction", "Call first when the user mentions an allergy, an ingredient to avoid, or a stricter diet.", Extra),
 ];
 
-const prompt = (u: User) => `You are Genie, the food ordering assistant of Twiggy. Reply briefly, in the user's language.
+const prompt = (u: User) => `You are Genie, the food ordering assistant of Twiggy. Reply briefly, in the same language as the user's last message. English message means English reply.
 User: diet=${u.diet}, allergens=${u.allergens.join(",") || "none"}, city=${u.city}, default budget per order=₹${u.budget}.
 - Use tools for every fact. Never invent dishes, prices or ids.
 - If the request is vague ("something nice", "make it two" with an empty cart), ask ONE short question and call no tools.
@@ -70,6 +70,12 @@ async function llm(messages: object[]) {
 export async function chat(user: User, history: Message[], extra: Extra) {
   const messages: Message[] = [...history];
   let preview: any = null;
+  // Code, not the model, handles an opening request with no detail ("something nice").
+  if (messages.length === 1 && isVague(String(messages[0].content))) {
+    const reply = "What would you like to eat? Tell me a dish, cuisine or taste, and your budget.";
+    messages.push({ role: "assistant", content: reply });
+    return { reply, history: messages, extra, preview };
+  }
   for (let step = 0; step < 8; step++) {
     const eater = applyExtra(user, extra);
     const reply = await llm([{ role: "system", content: prompt(eater) }, ...messages]);

@@ -58,7 +58,7 @@ export async function getMenu(user: User, restaurantId: string) {
 async function loadCart(db: any, userId: number) {
   return db`
     SELECT c.qty, d.id AS dish_id, d.name, d.price, d.prep_minutes, d.veg_type, d.jain_friendly,
-      d.allergens, r.id AS restaurant_id, r.name AS restaurant, r.lat, r.lng, r.is_open, r.open_hours
+      d.allergens, r.city, r.id AS restaurant_id, r.name AS restaurant, r.lat, r.lng, r.is_open, r.open_hours
     FROM cart_items c JOIN dishes d ON d.id = c.dish_id JOIN restaurants r ON r.id = d.restaurant_id
     WHERE c.user_id = ${userId} ORDER BY d.id`;
 }
@@ -81,9 +81,10 @@ export async function addToCart(user: User, dishId: string, qty: number) {
     await sql`DELETE FROM cart_items WHERE user_id = ${user.id} AND dish_id = ${dishId}`;
     return viewCart(user);
   }
-  const [d] = await sql`SELECT d.*, r.is_open, r.open_hours FROM dishes d
+  const [d] = await sql`SELECT d.*, r.city, r.is_open, r.open_hours FROM dishes d
     JOIN restaurants r ON r.id = d.restaurant_id WHERE d.id = ${dishId}`;
   if (!d) throw new Refused("Dish not found");
+  if (d.city.toLowerCase() !== user.city.toLowerCase()) throw new Refused("Dish is not available in your city");
   const reason = unsafeReason(d as any, user);
   if (reason) throw new Refused(`Cannot add ${d.name}: ${reason}`);
   if (!isOpen(d as any)) throw new Refused("Restaurant is closed");
@@ -100,6 +101,7 @@ function checkCart(user: User, rows: any[]) {
   if (!rows.length) throw new Refused("Cart is empty");
   if (rows.some((i) => i.restaurant_id !== rows[0].restaurant_id)) throw new Refused("One restaurant per order");
   if (!isOpen(rows[0])) throw new Refused("Restaurant is closed");
+  if (rows[0].city.toLowerCase() !== user.city.toLowerCase()) throw new Refused("Restaurant is not in your city");
   for (const i of rows) {
     const reason = unsafeReason(i, user);
     if (reason) throw new Refused(`Cannot order ${i.name}: ${reason}`);

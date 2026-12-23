@@ -50,3 +50,12 @@ export function orderStatus(minutes: number, prep: number, travel: number) {
   if (minutes < 2 + prep + travel) return "OUT_FOR_DELIVERY";
   return "DELIVERED";
 }
+
+// True when the request says nothing about what to eat, so we must ask instead of guessing.
+const FILLER = new Set(("a an the i me my we us it that this some something anything whatever nice good tasty " +
+  "best great food eat order get give want need make have please pls can could you for to of one two three " +
+  "hi hello hey surprise").split(" "));
+
+export function isVague(text: string) {
+  return text.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).every((w) => FILLER.has(w));
+}
